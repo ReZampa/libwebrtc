@@ -429,8 +429,15 @@ int WmfVideoEncoder::InitEncode(const VideoCodec* codec_settings,
   Release();
 
   codec_settings_ = *codec_settings;
-  width_ = codec_settings->width;
-  height_ = codec_settings->height;
+  // NV12 needs even dimensions. A window can have any size (an unmaximized
+  // Spotify window, say); passing an odd size made the AMD encoder
+  // (amdh264enc64.dll) read past the end of the frame and crash the app.
+  // Drop the last column/row instead.
+  width_ = codec_settings->width & ~1;
+  height_ = codec_settings->height & ~1;
+  if (width_ < 2 || height_ < 2) {
+    return WEBRTC_VIDEO_CODEC_ERR_PARAMETER;
+  }
   target_bitrate_bps_ = codec_settings->startBitrate * 1000;
   max_bitrate_bps_ = codec_settings->maxBitrate * 1000;
   frame_rate_ = codec_settings->maxFramerate;
@@ -510,6 +517,12 @@ int WmfVideoEncoder::InitEncode(const VideoCodec* codec_settings,
 HRESULT WmfVideoEncoder::ProcessInput(const VideoFrame& frame) {
   webrtc::scoped_refptr<I420BufferInterface> i420_buffer =
       frame.video_frame_buffer()->ToI420();
+  // A frame smaller than the configured size (the window shrank before the
+  // encoder was reconfigured) would be read out of bounds: skip it.
+  if (!i420_buffer || i420_buffer->width() < width_ ||
+      i420_buffer->height() < height_) {
+    return S_OK;
+  }
 
   const int nv12_size = width_ * height_ * 3 / 2;
 
