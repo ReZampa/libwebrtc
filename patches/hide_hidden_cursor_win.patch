@@ -1,0 +1,19 @@
+diff --git a/modules/desktop_capture/mouse_cursor_monitor_win.cc b/modules/desktop_capture/mouse_cursor_monitor_win.cc
+index df48772..f87a1ba 100644
+--- a/modules/desktop_capture/mouse_cursor_monitor_win.cc
++++ b/modules/desktop_capture/mouse_cursor_monitor_win.cc
+@@ -106,7 +106,13 @@ void MouseCursorMonitorWin::Capture() {
+   }
+ 
+   if (!IsSameCursorShape(cursor_info, last_cursor_)) {
+-    if (cursor_info.flags == CURSOR_SUPPRESSED) {
++    // Resenha: a game (Counter-Strike, say) hides the pointer and keeps it at
++    // the center of the screen, with ShowCursor(FALSE) (flags == 0, which was
++    // taken for a machine without a mouse and drawn as the default arrow) or
++    // SetCursor(NULL) (showing, but no shape: the last shape stayed drawn).
++    // Either way a pointer sat over the crosshair of the stream. Draw nothing
++    // unless Windows shows a cursor with a shape.
++    if (!(cursor_info.flags & CURSOR_SHOWING) || !cursor_info.hCursor) {
+       // The cursor is intentionally hidden now, send an empty bitmap.
+       last_cursor_ = cursor_info;
+       callback_->OnMouseCursor(new MouseCursor(
