@@ -124,6 +124,12 @@ copy .vpython3 ..
 call git apply "libwebrtc\patches\custom_audio_source_m150.patch" -v --ignore-space-change --ignore-whitespace --whitespace=nowarn
 call git apply "libwebrtc\patches\add_libwebrtc_build_target.patch" -v --ignore-space-change --ignore-whitespace --whitespace=nowarn
 call git apply "libwebrtc\patches\allow_176k4_192k_shared_mode_formats.patch" -v --ignore-space-change --ignore-whitespace --whitespace=nowarn
+rem Resenha: no arrow over a game that hides the cursor. Stop if it no longer applies.
+call git apply --reverse --check "libwebrtc\patches\hide_hidden_cursor_win.patch" --ignore-space-change --ignore-whitespace >nul 2>&1
+if errorlevel 1 (
+  call git apply "libwebrtc\patches\hide_hidden_cursor_win.patch" -v --ignore-space-change --ignore-whitespace --whitespace=nowarn
+  if errorlevel 1 exit /b 1
+)
 cd ..
 
 
